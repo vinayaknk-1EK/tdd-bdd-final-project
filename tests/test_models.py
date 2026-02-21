@@ -104,3 +104,143 @@ class TestProductModel(unittest.TestCase):
     #
     # ADD YOUR TEST CASES HERE
     #
+
+
+
+    def test_read_a_product(self):
+        """checks if the product is added in the DB"""
+        products = products.all()
+        self.assertEqual(products, [])
+        # creating a new product
+        product = Product.Factory()
+        product.id = None
+        product.create()
+        self.assertEqual(len(products), 1)
+        self.assertIsNotNone(product.id)
+        #fetching it back
+        product_found = products.find(product.id)
+        self.assertEqual(product.name, product_found.name)
+        self.assertEqual(product.id, product_found.id)
+        self.assertEqual(product.description, product_found.description)
+        self.assertEqual(product.price, product_found.price)
+
+    def test_updating_product(self):
+        """test to update a product"""
+        products = products.all()
+        self.assertEqual(products, [])
+        # create a product
+        product = Product.Factory()
+        product.id = None
+        product.create()
+        self.assertEqual(len(products), 1)
+        self.assertIsNotNone(product.id)
+        # updating the product
+        product.description = "Testing if the update worked"
+        product.update()
+        original_id = product.id 
+        #checkinf if the product was updated
+        products = products.all()
+        self.assertEqual(len(products), 1)
+        self.assertEqual(original_id, product.id)
+        assert "Testing if the update worked" in product.description
+
+    def test_deleting_product(self):
+        """testing product deletion"""
+        products = Product.all()
+        self.assertEqual(products, [])  
+        # creating 1 product
+        product = ProductFactory()
+        product.create()
+        self.assertEqual(len(Product.all()), 1)
+        # deleting the product
+        product.delete()
+        products = Product.all()
+        self.assertEqual(len(Product.all()), 0)
+
+    def test_creating_multiple_products(self):
+            """testing 5 products creation"""
+            products = Product.all()
+            self.assertEqual(products, [])
+            # creating 5 product
+            for _ in range(5):
+                product = ProductFactory()
+                product.create()
+            products = Product.all()
+            self.assertEqual(len(products), 5)
+
+    """def test_finding_a_product_by_name(self):
+        tests retrieving product by it's name
+        products = Product.all()
+        self.assertEqual(products, [])
+        # create multiple products
+        products = ProductFactory.create_batch(5)
+        for product in products:
+            product.create()
+        products = Product.all()    
+        self.assertEqual(len(products), 5)
+        product = ProductFactory()
+        product.name = "robin"
+        product.id = None
+        product.create()
+        self.assertEqual(len(products), 5)
+        # finding the mystery product
+        mystery_product = product.find_by_name("robin")
+        self.assertEqual(mystery_product.count, 1)
+        self.assertEqual(mystery_product.name, product.name)"""
+        
+    def test_find_by_name(self):
+        """It should Find a Product by Name"""
+        # Start clean
+        self.assertEqual(len(Product.all()), 0)
+
+        # 1. Create a batch of 5 random products
+        products = ProductFactory.create_batch(5)
+        for product in products:
+            product.create()
+
+        # 2. Create the specific product we want to find
+        target_product = ProductFactory()
+        target_product.name = "robin"
+        target_product.create()
+
+        # 3. VERIFY: The database should now have 6 products total
+        # We fetch fresh data from the DB to avoid "stale" variables
+        new_total_products = Product.all()
+        self.assertEqual(len(new_total_products), 6)
+
+        # 4. SEARCH: Use the Class method to find the product
+        found_products = Product.find_by_name("robin")
+        
+        # 5. ASSERT: Check that we found exactly 1 "robin" (assuming names are unique)
+        # and that the name matches
+        self.assertEqual(found_products.count(), 1)
+        self.assertEqual(found_products[0].name, "robin")
+
+    def test_find_by_availability(self):
+        """It should Find Products by Availability"""
+        products = ProductFactory.create_batch(10)
+        for product in products:
+            product.create()
+        available = products[0].available
+        count = len([product for product in products if product.available == available])
+        found = Product.find_by_availability(available)
+        self.assertEqual(found.count(), count)
+        for product in found:
+            self.assertEqual(product.available, available)
+
+    def test_find_product_by_category(self):
+        """test to find a product by category"""
+        products = Product.all()
+        self.assertEqual(products, [])
+        # create 10 product
+        products = ProductFactory.create_batch(10)
+        for product in products:
+            product.create()
+        self.assertEqual(len(products), 10)
+        category = products[0].category
+        # adding[] to create a list so len can work
+        count = len([product for product in products if product.category== category])
+        found = Product.find_by_category(category)
+        self.assertEqual(found.count(), count)
+        for product in found:
+            self.assertEqual(product.category, category)

@@ -102,6 +102,42 @@ def create_products():
 # PLACE YOUR CODE TO LIST ALL PRODUCTS HERE
 #
 
+@app.route("/products", methods=["GET"])
+def list_all_products():
+    """lists all products"""
+    app.logger.info(f"request to list all products")
+    # listing products by name
+    products = []
+    name = request.args.get("name")
+    category = request.ards.get("category")
+
+    if name:
+        app.logger.info(f"rrequest to get products with the name: {name}")
+        products = Product.find_by_name(name)
+
+    elif category:
+        app.logger.info("Find by category: %s", category)
+        # create enum from string
+        category_value = getattr(Category, category.upper())
+        products = Product.find_by_category(category_value)
+
+    elif available:
+        app.logger.info("Find by available: %s", available)
+        # create bool from string
+        available_value = available.lower() in ["true", "yes", "1"]
+        products = Product.find_by_availability(available_value)
+
+    else:
+        #retrieving all products
+        products = Products.all()
+    
+
+
+    result = [product.serialize() for product in products]
+    count = result.count()
+    return result, status.HTTP_200_OK
+
+
 ######################################################################
 # R E A D   A   P R O D U C T
 ######################################################################
@@ -109,6 +145,16 @@ def create_products():
 #
 # PLACE YOUR CODE HERE TO READ A PRODUCT
 #
+
+@app.route("/products/<product_id>", mehtods=['GET'])
+def get_products(product_id):
+    """this retrieves the products with it's id"""
+    app.logger.info(f"Request to retrieve product with id:<product_id>")
+    product = Product.find(product_id)
+    if not  product:
+        abort(status.HTTP_404_NOT_FOUND, F"PRODUCT WITH ID{PRODUCT_ID} NOT FOUND.")
+    return(f"found product with {product_id}",{product.serialize()}, status.HTTP_200_OK)
+    app.logger.info(f"returned peoduct{product.name} with id {product_id}")
 
 ######################################################################
 # U P D A T E   A   P R O D U C T
@@ -118,6 +164,22 @@ def create_products():
 # PLACE YOUR CODE TO UPDATE A PRODUCT HERE
 #
 
+@app.route("/products/<int:product_id>", methods = ["PUT"])
+def update_a_product(product_id):
+    app.logger.info(f"Requesting to update a product with product it: {product_id}")
+    product = Product.find(product_id)
+    if not product:
+        abort(f"product with id {product_id} not found.", status.HTTP_404_NOT_FOUND)
+
+    product.deserialize(request.get_json() )
+    product.id = product_id
+    product.update()
+    return product.serialize(), status.HTTP_200_OK
+
+
+
+
+
 ######################################################################
 # D E L E T E   A   P R O D U C T
 ######################################################################
@@ -126,3 +188,14 @@ def create_products():
 #
 # PLACE YOUR CODE TO DELETE A PRODUCT HERE
 #
+
+
+@app.route("/products/<int:product_id>", methods=["DELETE"])
+def delete_a product_by_id(product_id):
+    """this deletes a product by it's id"""
+    app.logger.info(f"request to delete product with id:{product_id}")
+    product = Product.find(product_id)
+    if not product:
+        abort(f"product with product id {product_id} not found.", status.HTTP_404_NOT_FOUND)
+    product.delete()
+    return (f"product with product id:{product_id} deleted", status.HTTP_200_OK)
